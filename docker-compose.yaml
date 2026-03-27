@@ -17,6 +17,24 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: posts_backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: posts_db
+      DB_USER: posts_user
+      DB_PASSWORD: posts_password
+      PORT: 3001
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres_data:

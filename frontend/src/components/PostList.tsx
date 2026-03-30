@@ -1,7 +1,7 @@
 import { useSelector, useDispatch } from "react-redux";
 import { Table, Button, Alert, Card, Typography, Flex, Grid, Spin } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { removePost } from "../store/postsSlice";
+import { removePost, fetchPosts } from "../store/postsSlice";
 import type { Post } from "../types";
 import type { RootState, AppDispatch } from "../store";
 import { useMemo } from "react";
@@ -25,13 +25,7 @@ const PostList = () => {
     );
   }, [items, filter]);
 
-  if (error) {
-    return <Alert type="error" message={`Error: ${error}`} showIcon />;
-  }
-
-  if (!['idle', 'succeeded', 'failed'].includes(loading)) {
-    return <Flex justify="center" style={{ padding: "2rem" }}><Spin size="large" /></Flex>;
-  }
+  const isLoading = loading === 'pending';
 
   const columns: ColumnsType<Post> = [
     {
@@ -63,8 +57,30 @@ const PostList = () => {
   if (isMobile) {
     return (
       <Flex vertical gap="small">
-        {filteredPosts.length === 0 ? (
-          <Text type="secondary">No hay posts.</Text>
+        {error && (
+          <Alert
+            type="warning"
+            message="Sin conexión al servidor"
+            description={error}
+            showIcon
+            action={
+              <Button size="small" onClick={() => dispatch(fetchPosts())}>
+                Reintentar
+              </Button>
+            }
+            style={{ marginBottom: 16 }}
+          />
+        )}
+        {isLoading ? (
+          <Flex justify="center" style={{ padding: "2rem" }}><Spin size="large" /></Flex>
+        ) : filteredPosts.length === 0 ? (
+
+          <Flex justify="center" style={{ padding: "1rem" }}>
+            <Text type="secondary">
+            {error ? "No se pudo cargar la lista de posts." : "No hay posts."}
+          </Text>
+          </Flex>
+          
         ) : (
           filteredPosts.map((post) => (
             <Card
@@ -86,14 +102,30 @@ const PostList = () => {
   }
 
   return (
-    <Table
-      dataSource={filteredPosts}
-      columns={columns}
-      rowKey="id"
-      loading={!['idle', 'succeeded', 'failed'].includes(loading)}
-      bordered
-      pagination={{ pageSize: 10, showSizeChanger: false }}
-    />
+    <Flex vertical gap="small">
+      {error && (
+        <Alert
+          type="warning"
+          message="Sin conexión al servidor"
+          description={error}
+          showIcon
+          action={
+            <Button size="small" onClick={() => dispatch(fetchPosts())}>
+              Reintentar
+            </Button>
+          }
+        />
+      )}
+      <Table
+        dataSource={filteredPosts}
+        columns={columns}
+        rowKey="id"
+        loading={isLoading}
+        bordered
+        pagination={{ pageSize: 10, showSizeChanger: false }}
+        locale={{ emptyText: error ? "No se pudo cargar la lista de posts." : "No hay posts." }}
+      />
+    </Flex>
   );
 };
 

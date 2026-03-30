@@ -1,7 +1,7 @@
-import { useDispatch } from "react-redux";
-import { Form, Input, Button } from "antd";
+import { useDispatch, useSelector } from "react-redux";
+import { Form, Input, Button, Alert, Row, Col } from "antd";
 import { addPost } from "../store/postsSlice";
-import type { AppDispatch } from "../store";
+import type { AppDispatch, RootState } from "../store";
 import { useState } from "react";
 
 interface PostFormValues {
@@ -16,6 +16,8 @@ const rulesForm = {
 
 const PostForm = () => {
   const dispatch = useDispatch<AppDispatch>();
+  const { loading } = useSelector((state: RootState) => state.posts);
+  const isOffline = loading === 'failed';
   const [form] = Form.useForm<PostFormValues>();
   const [isButtonDisabled, setIsButtonDisabled] = useState(true);
 
@@ -40,32 +42,42 @@ const PostForm = () => {
   };
 
   return (
-    <Form
-      form={form}
-      layout="inline"
-      onFinish={handleFinish}
-      onValuesChange={handleValuesChange}
-    >
-      <Form.Item
-        name="name"
-        rules={rulesForm.name}
-        style={{ marginBottom: 0 }}
+    <>
+      {isOffline && (
+        <Alert
+          type="warning"
+          message="Sin conexión al servidor. No es posible crear posts en este momento."
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+      )}
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={handleFinish}
+        onValuesChange={handleValuesChange}
       >
-        <Input placeholder="Nombre" style={{ minWidth: 150 }} />
-      </Form.Item>
-      <Form.Item
-        name="description"
-        rules={rulesForm.description}
-        style={{ marginBottom: 0 }}
-      >
-        <Input placeholder="Descripción" style={{ minWidth: 200 }} />
-      </Form.Item>
-      <Form.Item style={{ marginBottom: 0 }}>
-        <Button type="primary" htmlType="submit" disabled={isButtonDisabled}>
-          Crear
-        </Button>
-      </Form.Item>
-    </Form>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={8}>
+            <Form.Item name="name" rules={rulesForm.name} style={{ marginBottom: 0 }}>
+              <Input placeholder="Nombre" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={8}>
+            <Form.Item name="description" rules={rulesForm.description} style={{ marginBottom: 0 }}>
+              <Input placeholder="Descripción" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={8}>
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button type="primary" htmlType="submit" disabled={isButtonDisabled || isOffline} block>
+                Crear
+              </Button>
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </>
   );
 };
 
